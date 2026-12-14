@@ -1,0 +1,8 @@
+PROYECT ITSC/
+├── local_proyect/          <-- Tu backend actual (se queda tal como está)
+│   └── server.js
+└── frontend-react/         <-- Tu nueva aplicación en React
+    └── src/
+        ├── api.js          <-- Peticiones fetch hacia localhost:3000
+        ├── styles.css      <-- Estilos extraídos de tu index.html
+        └── App.jsx         <-- Interfaz en React

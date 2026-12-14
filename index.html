@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Recepción API y Facturación Electrónica</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --terminal-bg: #0f172a;
+      --terminal-text: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+
+    header {
+      max-width: 1280px; margin: 0 auto 20px; display: flex; justify-content: space-between;
+      align-items: center; background: var(--surface); padding: 16px 24px;
+      border-radius: 10px; border: 1px solid var(--border); flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    .badge-api {
+      background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 600; font-family: monospace;
+    }
+
+    .grid {
+      max-width: 1280px; margin: 0 auto; display: grid;
+      grid-template-columns: 1.15fr 0.85fr; gap: 20px;
+    }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; gap: 10px; flex-wrap: wrap;
+    }
+    .card-header h2 { font-size: 1.05rem; font-weight: 700; }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer; border: none; border-radius: 6px; padding: 8px 14px;
+      font-size: 0.85rem; font-weight: 600; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-success { background: var(--success); color: white; width: 100%; padding: 11px; font-size: 0.95rem; }
+    .btn-success:hover { background: #047857; }
+    .btn-success:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e2e8f0; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    tr.selectable { cursor: pointer; }
+    tr.selectable:hover { background: #f8fafc; }
+    tr.selected { background: #eff6ff; }
+
+    .status {
+      padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; display: inline-block;
+    }
+    .status.pendiente { background: var(--warning-bg); color: var(--warning); }
+    .status.facturado { background: var(--success-bg); color: var(--success); }
+
+    pre.json-box {
+      background: #1e293b; color: #38bdf8; padding: 12px; border-radius: 6px;
+      font-size: 0.78rem; max-height: 180px; overflow: auto; font-family: monospace;
+      display: none;
+    }
+    pre.json-box.visible { display: block; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    input {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 0.9rem; outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+    input:disabled { background: #f8fafc; color: var(--muted); }
+
+    .totales {
+      background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0;
+      display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem;
+    }
+    .totales div { display: flex; justify-content: space-between; }
+    .totales .total-final {
+      border-top: 1px solid var(--border); padding-top: 6px; font-weight: 700; font-size: 1.05rem;
+    }
+
+    .factura-emitida {
+      border: 2px solid var(--success); background: var(--success-bg); border-radius: 8px;
+      padding: 16px; display: none; flex-direction: column; gap: 8px;
+    }
+    .factura-emitida.visible { display: flex; }
+    .clave-acceso {
+      font-family: monospace; font-size: 0.75rem; background: white; padding: 6px;
+      border-radius: 4px; border: 1px solid #a7f3d0; word-break: break-all;
+    }
+
+    .console-card { max-width: 1280px; margin: 20px auto 0; }
+    .console-log {
+      background: var(--terminal-bg); color: var(--terminal-text); font-family: monospace;
+      font-size: 0.8rem; padding: 14px; border-radius: 6px; height: 160px;
+      overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    }
+    .log-ok { color: #34d399; }
+    .log-post { color: #60a5fa; }
+    .log-err { color: #f87171; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #facturaBox, #facturaBox * { visibility: visible; }
+      #facturaBox { position: fixed; left: 0; top: 0; width: 100%; border: 1px solid #000; background: #fff; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Sistema de Recepción API y Facturación</h1>
+      <span style="font-size: 0.85rem; color: var(--muted);">Conectado a Backend Node.js Nativo (Puerto 3000)</span>
+    </div>
+    <span class="badge-api">API: http://localhost:3000/api/v1</span>
+  </header>
+
+  <main class="grid">
+    <!-- PANEL 1: RECEPCIÓN DESDE NODE.JS -->
+    <section class="card">
+      <div class="card-header">
+        <h2>1. Recepción de Pedidos (GET /pedidos-pendientes)</h2>
+        <div class="btn-group">
+          <button class="btn-outline" onclick="toggleJson()">Ver Payload JSON</button>
+          <button class="btn-primary" id="btnSincronizar" onclick="cargarPedidosDesdeAPI()">Sincronizar BD</button>
+        </div>
+      </div>
+
+      <pre id="jsonPayload" class="json-box"></pre>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Orden</th>
+              <th>Origen</th>
+              <th>Cliente / RUC</th>
+              <th>Total</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tablaPedidos">
+            <tr><td colspan="5" style="text-align:center; color:var(--muted);">Cargando pedidos desde Node.js...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANEL 2: EMISIÓN DE FACTURA -->
+    <section class="card">
+      <div class="card-header">
+        <h2>2. Emisión de Factura (POST /facturas)</h2>
+        <span id="ordenSeleccionadaBadge" style="font-size:0.8rem; color:var(--muted);">Ninguna orden seleccionada</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Razón Social / Nombre del Cliente</label>
+          <input type="text" id="inputNombre" placeholder="Seleccione una orden a la izquierda..." disabled />
+        </div>
+        <div class="form-group">
+          <label>RUC / Cédula</label>
+          <input type="text" id="inputRuc" disabled />
+        </div>
+        <div class="form-group">
+          <label>Correo Electrónico</label>
+          <input type="email" id="inputEmail" disabled />
+        </div>
+      </div>
+
+      <div>
+        <label style="display:block; margin-bottom:6px;">Detalle de Ítems</label>
+        <table>
+          <thead>
+            <tr>
+              <th>Cant.</th>
+              <th>Descripción</th>
+              <th>P. Unit</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody id="tablaItems">
+            <tr><td colspan="4" style="text-align:center; color:var(--muted);">Sin ítems cargados</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="totales">
+        <div><span>Subtotal:</span> <span id="lblSubtotal">$0.00</span></div>
+        <div><span>IVA (15%):</span> <span id="lblIva">$0.00</span></div>
+        <div class="total-final"><span>TOTAL A FACTURAR:</span> <span id="lblTotal">$0.00</span></div>
+      </div>
+
+      <button class="btn-success" id="btnFacturar" onclick="emitirFacturaAPI()" disabled>
+        Generar y Emitir Factura Electrónica
+      </button>
+
+      <!-- COMPROBANTE GENERADO -->
+      <div id="facturaBox" class="factura-emitida">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="color:var(--success); font-size:1rem;">COMPROBANTE AUTORIZADO</strong>
+          <button class="btn-outline no-print" onclick="window.print()">Imprimir</button>
+        </div>
+        <div style="font-size:0.85rem;">
+          <div><strong>N° Factura:</strong> <span id="resNumFactura"></span></div>
+          <div><strong>Fecha Emisión:</strong> <span id="resFecha"></span></div>
+          <div><strong>Cliente:</strong> <span id="resCliente"></span> (<span id="resRuc"></span>)</div>
+          <div><strong>Total Facturado:</strong> <span id="resTotal"></span></div>
+        </div>
+        <div>
+          <span style="font-size:0.75rem; font-weight:600; color:var(--muted);">NÚMERO DE AUTORIZACIÓN (49 DÍGITOS):</span>
+          <div class="clave-acceso" id="resAutorizacion"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CONSOLA DE MONITOREO HTTP -->
+  <section class="card console-card">
+    <div class="card-header">
+      <h2>Monitor de Tráfico API en Tiempo Real</h2>
+      <button class="btn-outline" onclick="document.getElementById('consoleLog').innerHTML=''">Limpiar Consola</button>
+    </div>
+    <div id="consoleLog" class="console-log"></div>
+  </section>
+
+  <script>
+    const API_BASE_URL = 'http://localhost:3000/api/v1';
+    const TASA_IVA = 0.15;
+
+    let pedidosCache = [];
+    let pedidoActual = null;
+    let totalActualCalculado = 0;
+
+    function registrarLog(metodo, endpoint, status, tiempoMs, detalle = '') {
+      const log = document.getElementById('consoleLog');
+      const hora = new Date().toLocaleTimeString();
+      const clase = status >= 400 ? 'log-err' : (metodo === 'POST' ? 'log-post' : 'log-ok');
+      const linea = document.createElement('div');
+      linea.className = clase;
+      linea.textContent = `[${hora}] ${metodo} ${endpoint} -> HTTP ${status} (${tiempoMs}ms) ${detalle}`;
+      log.appendChild(linea);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function calcularTotales(items) {
+      const subtotal = items.reduce((acc, item) => acc + (item.cantidad * item.precioUnitario), 0);
+      const iva = subtotal * TASA_IVA;
+      const total = subtotal + iva;
+      return { subtotal, iva, total };
+    }
+
+    // 1. GET REAL HACIA NODE.JS
+    async function cargarPedidosDesdeAPI() {
+      const btn = document.getElementById('btnSincronizar');
+      btn.disabled = true;
+      btn.textContent = 'Sincronizando...';
+      const inicio = performance.now();
+
+      try {
+        const respuesta = await fetch(`${API_BASE_URL}/pedidos-pendientes`);
+        const resultado = await respuesta.json();
+        const duracion = Math.round(performance.now() - inicio);
+
+        if (!respuesta.ok) throw new Error(resultado.error || 'Error al obtener pedidos');
+
+        pedidosCache = resultado.data;
+        document.getElementById('jsonPayload').textContent = JSON.stringify(resultado, null, 2);
+        renderizarTablaPedidos();
+        registrarLog('GET', '/api/v1/pedidos-pendientes', respuesta.status, duracion, `(${pedidosCache.length} registros)`);
+      } catch (error) {
+        const duracion = Math.round(performance.now() - inicio);
+        registrarLog('GET', '/api/v1/pedidos-pendientes', 500, duracion, `ERROR: ${error.message} - ¿Está corriendo node server.js?`);
+        document.getElementById('tablaPedidos').innerHTML =
+          `<tr><td colspan="5" style="text-align:center; color:#dc2626;">Error de conexión con http://localhost:3000. Ejecuta <b>node server.js</b> en tu terminal.</td></tr>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sincronizar BD';
+      }
+    }
+
+    function renderizarTablaPedidos() {
+      const tbody = document.getElementById('tablaPedidos');
+      if (pedidosCache.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No hay pedidos pendientes por facturar en la base de datos.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pedidosCache.map(pedido => {
+        const { total } = calcularTotales(pedido.items);
+        const seleccionado = pedidoActual && pedidoActual.id === pedido.id ? 'selected' : '';
+        return `
+          <tr class="selectable ${seleccionado}" onclick="seleccionarPedido('${pedido.id}')">
+            <td><strong>${pedido.id}</strong><br><span style="font-size:0.75rem; color:var(--muted);">${pedido.fecha}</span></td>
+            <td>${pedido.plataforma}</td>
+            <td>${pedido.cliente.nombre}<br><span style="font-size:0.75rem; color:var(--muted);">${pedido.cliente.ruc}</span></td>
+            <td><strong>$${total.toFixed(2)}</strong></td>
+            <td><span class="status ${pedido.facturado ? 'facturado' : 'pendiente'}">${pedido.facturado ? 'Facturado' : 'Pendiente'}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function seleccionarPedido(id) {
+      pedidoActual = pedidosCache.find(p => p.id === id);
+      if (!pedidoActual) return;
+
+      document.getElementById('facturaBox').classList.remove('visible');
+      document.getElementById('ordenSeleccionadaBadge').textContent = `Orden activa: ${pedidoActual.id}`;
+
+      const inputNombre = document.getElementById('inputNombre');
+      const inputRuc = document.getElementById('inputRuc');
+      const inputEmail = document.getElementById('inputEmail');
+
+      inputNombre.value = pedidoActual.cliente.nombre;
+      inputRuc.value = pedidoActual.cliente.ruc;
+      inputEmail.value = pedidoActual.cliente.email;
+
+      inputNombre.disabled = false;
+      inputRuc.disabled = false;
+      inputEmail.disabled = false;
+      document.getElementById('btnFacturar').disabled = false;
+
+      document.getElementById('tablaItems').innerHTML = pedidoActual.items.map(item => `
+        <tr>
+          <td>${item.cantidad}</td>
+          <td>${item.descripcion}</td>
+          <td>$${item.precioUnitario.toFixed(2)}</td>
+          <td>$${(item.cantidad * item.precioUnitario).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      const { subtotal, iva, total } = calcularTotales(pedidoActual.items);
+      totalActualCalculado = total;
+
+      document.getElementById('lblSubtotal').textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById('lblIva').textContent = `$${iva.toFixed(2)}`;
+      document.getElementById('lblTotal').textContent = `$${total.toFixed(2)}`;
+
+      renderizarTablaPedidos();
+    }
+
+    // 2. POST REAL HACIA NODE.JS
+    async function emitirFacturaAPI() {
+      if (!pedidoActual) return;
+
+      const btn = document.getElementById('btnFacturar');
+      btn.disabled = true;
+      btn.textContent = 'Procesando en servidor...';
+      const inicio = performance.now();
+
+      const payload = {
+        pedidoId: pedidoActual.id,
+        cliente: {
+          nombre: document.getElementById('inputNombre').value.trim(),
+          ruc: document.getElementById('inputRuc').value.trim(),
+          email: document.getElementById('inputEmail').value.trim()
+        },
+        total: Number(totalActualCalculado.toFixed(2))
+      };
+
+      try {
+        const respuesta = await fetch(`${API_BASE_URL}/facturas`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const resultado = await respuesta.json();
+        const duracion = Math.round(performance.now() - inicio);
+
+        if (!respuesta.ok) throw new Error(resultado.error || 'Error al emitir factura');
+
+        const factura = resultado.factura;
+        registrarLog('POST', '/api/v1/facturas', respuesta.status, duracion, `-> ${factura.numeroFactura}`);
+
+        // Mostrar comprobante emitido
+        document.getElementById('resNumFactura').textContent = factura.numeroFactura;
+        document.getElementById('resFecha').textContent = new Date(factura.fechaEmision).toLocaleString();
+        document.getElementById('resCliente').textContent = factura.cliente.nombre;
+        document.getElementById('resRuc').textContent = factura.cliente.ruc;
+        document.getElementById('resTotal').textContent = `$${Number(factura.total).toFixed(2)}`;
+        document.getElementById('resAutorizacion').textContent = factura.autorizacion;
+        document.getElementById('facturaBox').classList.add('visible');
+
+        // Bloquear edición de la orden recién facturada y refrescar lista desde Node.js
+        document.getElementById('inputNombre').disabled = true;
+        document.getElementById('inputRuc').disabled = true;
+        document.getElementById('inputEmail').disabled = true;
+        pedidoActual = null;
+        await cargarPedidosDesdeAPI();
+      } catch (error) {
+        const duracion = Math.round(performance.now() - inicio);
+        registrarLog('POST', '/api/v1/facturas', 400, duracion, `ERROR: ${error.message}`);
+        alert(`No se pudo facturar: ${error.message}`);
+        btn.disabled = false;
+      } finally {
+        btn.textContent = 'Generar y Emitir Factura Electrónica';
+      }
+    }
+
+    function toggleJson() {
+      document.getElementById('jsonPayload').classList.toggle('visible');
+    }
+
+    // Cargar automáticamente los pedidos al abrir la página
+    window.addEventListener('DOMContentLoaded', cargarPedidosDesdeAPI);
+  </script>
+</body>
+</html>
