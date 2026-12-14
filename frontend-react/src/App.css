@@ -477,4 +477,18 @@ input:disabled {
   .no-print {
     display: none !important;
   }
+  /* BUSCADOR Y ESTIRAMIENTO DE TABLA EN RECEPCIÓN */
+.search-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.search-bar input {
+  flex: 1;
+}
+
+.stretch-table {
+  flex: 1;
+  overflow-y: auto;
+}
 }

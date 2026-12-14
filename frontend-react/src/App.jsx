@@ -6,6 +6,7 @@ const TASA_IVA = 0.15;
 
 export default function App() {
   const [pedidos, setPedidos] = useState([]);
+  const [filtroRecepcion, setFiltroRecepcion] = useState('');
   const [facturas, setFacturas] = useState([]);
   const [fechaFiltro, setFechaFiltro] = useState('');
   const [payloadJson, setPayloadJson] = useState('');
@@ -34,7 +35,6 @@ export default function App() {
         obtenerFacturasEmitidas()
       ]);
       setPedidos(resPedidos.data);
-      // Muestra el JSON crudo en formato c_invoice del primer pedido
       const ejemploERP = resPedidos.data.length > 0 ? resPedidos.data[0].rawERP : resPedidos;
       setPayloadJson(JSON.stringify(ejemploERP, null, 2));
       setFacturas(resFacturas.data);
@@ -94,6 +94,19 @@ export default function App() {
     }
   };
 
+  // Filtra órdenes por código, nombre, RUC, fecha o tenant
+  const pedidosFiltrados = pedidos.filter(pedido => {
+    const termino = filtroRecepcion.trim().toLowerCase();
+    if (!termino) return true;
+    return (
+      pedido.id.toLowerCase().includes(termino) ||
+      pedido.cliente.nombre.toLowerCase().includes(termino) ||
+      pedido.cliente.ruc.toLowerCase().includes(termino) ||
+      pedido.fecha.toLowerCase().includes(termino) ||
+      pedido.plataforma.toLowerCase().includes(termino)
+    );
+  });
+
   const facturasFiltradas = fechaFiltro
     ? facturas.filter(f => obtenerFechaLocalISO(f.fechaEmision) === fechaFiltro)
     : facturas;
@@ -114,7 +127,7 @@ export default function App() {
         {/* PANEL 1: RECEPCIÓN DE PEDIDOS */}
         <section className="card">
           <div className="card-header">
-            <h2>1. Recepción ERP ({pedidos.length})</h2>
+            <h2>1. Recepción ERP ({pedidosFiltrados.length})</h2>
             <div className="btn-group">
               <button className="btn-outline" onClick={() => setMostrarJson(!mostrarJson)}>
                 {mostrarJson ? 'Ocultar JSON' : 'Ver JSON c_invoice'}
@@ -128,9 +141,25 @@ export default function App() {
             </div>
           </div>
 
+          {/* BUSCADOR MULTICRITERIO */}
+          <div className="search-bar">
+            <input
+              type="text"
+              placeholder="Filtrar por código (DOC-...), cliente, RUC, fecha o tenant..."
+              value={filtroRecepcion}
+              onChange={e => setFiltroRecepcion(e.target.value)}
+            />
+            {filtroRecepcion && (
+              <button className="btn-outline" onClick={() => setFiltroRecepcion('')}>
+                Limpiar
+              </button>
+            )}
+          </div>
+
           {mostrarJson && <pre className="json-box">{payloadJson}</pre>}
 
-          <div className="table-wrapper" style={{ maxHeight: '460px', overflowY: 'auto' }}>
+          {/* SIN maxHeight FIJO: SE ESTIRA JUNTO CON EL PANEL DERECHO */}
+          <div className="table-wrapper stretch-table">
             <table>
               <thead>
                 <tr>
@@ -142,10 +171,16 @@ export default function App() {
                 </tr>
               </thead>
               <tbody>
-                {pedidos.length === 0 ? (
-                  <tr><td colSpan="5" className="center muted">No hay documentos pendientes.</td></tr>
+                {pedidosFiltrados.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="center muted">
+                      {filtroRecepcion
+                        ? 'No hay documentos que coincidan con la búsqueda.'
+                        : 'No hay documentos pendientes.'}
+                    </td>
+                  </tr>
                 ) : (
-                  pedidos.map(pedido => (
+                  pedidosFiltrados.map(pedido => (
                     <tr
                       key={pedido.id}
                       className={`selectable ${pedidoActual?.id === pedido.id ? 'selected' : ''}`}
@@ -245,7 +280,6 @@ export default function App() {
               </div>
 
               <div className="ride-document">
-                {/* CABECERA DOS COLUMNAS */}
                 <div className="ride-header">
                   <div className="ride-emisor">
                     <h3>GARDENWORLD SOLUCIONES S.A.</h3>
@@ -266,7 +300,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* DATOS DEL CLIENTE */}
                 <div className="ride-cliente">
                   <div><strong>Razón Social / Nombres:</strong> {facturaEmitida.cliente.nombre}</div>
                   <div><strong>Identificación (RUC/CI):</strong> {facturaEmitida.cliente.ruc}</div>
@@ -274,7 +307,6 @@ export default function App() {
                   <div><strong>Correo:</strong> {facturaEmitida.cliente.email}</div>
                 </div>
 
-                {/* TABLA DE PRODUCTOS */}
                 <table className="ride-table">
                   <thead>
                     <tr>
@@ -300,7 +332,6 @@ export default function App() {
                   </tbody>
                 </table>
 
-                {/* PIE DE FACTURA: FORMA DE PAGO + TOTALES */}
                 <div className="ride-footer">
                   <div className="ride-info-adicional">
                     <div className="ride-box-title">Información Adicional</div>
