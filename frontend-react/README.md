@@ -1,16 +1,21 @@
-# React + Vite
+# Sistema de Recepción API y Facturación Electrónica (ERP c_invoice)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Simulador web de integración ERP y facturación electrónica desarrollado con **Node.js** en el backend y **React + Vite** en el frontend.
 
-Currently, two official plugins are available:
+## Funcionalidades principales
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+* **Recepción ERP (`c_invoice`):** Sincronización de órdenes pendientes, generación de lotes de prueba, visor de estructura JSON y filtro multicriterio (código, cliente, RUC, fecha y tenant).
+* **Emisión de Factura y Comprobante RIDE:** Edición de datos del receptor, cálculo automático de subtotal e IVA (15%), emisión electrónica y vista previa lista para impresión en formato A4.
+* **Historial de Facturas:** Consulta de comprobantes autorizados con filtro por fecha de emisión y reimpresión.
+* **Dashboard Analítico:** Panel independiente con KPIs comerciales, gráfica de ventas diarias, distribución por estado (`CO`, `DR`, `VO`) y ranking de productos más vendidos.
 
-## React Compiler
+## Requisitos previos
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+* [Node.js](https://nodejs.org/) (v18 o superior)
 
-## Expanding the Oxlint configuration
+## Instalación y ejecución local
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+1. **Clonar el repositorio:**
+   ```bash
+   git clone [https://github.com/joszamorall/simulador-facturacion.git](https://github.com/joszamorall/simulador-facturacion.git)
+   cd simulador-facturacion
