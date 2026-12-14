@@ -124,8 +124,8 @@ export default function App() {
       </header>
 
       <main className="grid">
-        {/* PANEL 1: RECEPCIÓN DE PEDIDOS */}
-        <section className="card">
+        {/* PANEL 1: RECEPCIÓN DE PEDIDOS (ALTURA IGUALADA AL PANEL DERECHO) */}
+        <section className="card panel-recepcion">
           <div className="card-header">
             <h2>1. Recepción ERP ({pedidosFiltrados.length})</h2>
             <div className="btn-group">
@@ -158,7 +158,7 @@ export default function App() {
 
           {mostrarJson && <pre className="json-box">{payloadJson}</pre>}
 
-          {/* SIN maxHeight FIJO: SE ESTIRA JUNTO CON EL PANEL DERECHO */}
+          {/* TABLA ADAPTABLE CON SCROLL INTERNO */}
           <div className="table-wrapper stretch-table">
             <table>
               <thead>
