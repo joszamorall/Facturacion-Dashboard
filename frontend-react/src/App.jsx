@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { obtenerPedidosPendientes, generarLoteERP, obtenerFacturasEmitidas, enviarFactura } from './api';
-import Dashboard from './Dashboard';
+import Dashboard from './dashboard';
 import './App.css';
 
 const TASA_IVA = 0.15;
